@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Hopper - Day 1</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      image-rendering: pixelated;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: #87c7ff;
+      font-family: "Courier New", monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+      color: #17324d;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .game-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      background: #ffffffcc;
+      border: 3px solid #17324d;
+      padding: 8px 12px;
+      font-size: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #game {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 7 / 10;
+      background: linear-gradient(to bottom, #9dd8ff 0 78%, #6fcf6a 78% 100%);
+      border: 5px solid #17324d;
+      overflow: hidden;
+      box-shadow: 0 0 0 4px #ffffff inset;
+    }
+
+    .cloud {
+      position: absolute;
+      background: #ffffff;
+      width: 60px;
+      height: 24px;
+      top: 40px;
+      border: 3px solid #17324d;
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      background: #ffffff;
+      border: 3px solid #17324d;
+      height: 22px;
+    }
+
+    .cloud::before {
+      width: 22px;
+      left: 6px;
+      top: -14px;
+    }
+
+    .cloud::after {
+      width: 28px;
+      right: 6px;
+      top: -10px;
+    }
+
+    .cloud.one { left: 40px; }
+    .cloud.two { right: 38px; top: 90px; }
+
+    #bunny {
+      position: absolute;
+      width: 62px;
+      height: 78px;
+      left: 179px;
+      bottom: 18px;
+      z-index: 3;
+      transition: opacity 0.1s;
+    }
+
+    .ear {
+      position: absolute;
+      width: 16px;
+      height: 32px;
+      background: #ffffff;
+      border: 3px solid #17324d;
+      top: 0;
+    }
+
+    .ear.left { left: 8px; }
+    .ear.right { right: 8px; }
+
+    .ear::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 18px;
+      background: #ffd2e1;
+      left: 2px;
+      top: 5px;
+    }
+
+    .head {
+      position: absolute;
+      width: 48px;
+      height: 38px;
+      background: #ffffff;
+      border: 3px solid #17324d;
+      left: 7px;
+      top: 24px;
+    }
+
+    .eye {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #17324d;
+      top: 12px;
+    }
+
+    .eye.left { left: 10px; }
+    .eye.right { right: 10px; }
+
+    .nose {
+      position: absolute;
+      width: 8px;
+      height: 6px;
+      background: #ff97b7;
+      left: 20px;
+      top: 18px;
+    }
+
+    .body {
+      position: absolute;
+      width: 58px;
+      height: 30px;
+      background: #ffffff;
+      border: 3px solid #17324d;
+      left: 2px;
+      bottom: 0;
+    }
+
+    .foot {
+      position: absolute;
+      width: 16px;
+      height: 8px;
+      background: #ffffff;
+      border: 3px solid #17324d;
+      bottom: -8px;
+    }
+
+    .foot.left { left: 8px; }
+    .foot.right { right: 8px; }
+
+    .ground-detail {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 18%;
+      pointer-events: none;
+    }
+
+    .grass {
+      position: absolute;
+      bottom: 10px;
+      width: 10px;
+      height: 18px;
+      background: #2b8a3e;
+      border: 2px solid #17324d;
+    }
+
+    .g1 { left: 20px; }
+    .g2 { left: 80px; height: 24px; }
+    .g3 { right: 90px; }
+    .g4 { right: 28px; height: 22px; }
+
+    .coin {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      background: #ffd54a;
+      border: 3px solid #17324d;
+      z-index: 2;
+    }
+
+    .coin::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 2px solid #f4a300;
+    }
+
+    .bomb {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      background: #222222;
+      border: 3px solid #17324d;
+      border-radius: 50%;
+      z-index: 2;
+    }
+
+    #gameOverScreen {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 35, 60, 0.85);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      z-index: 10;
+      padding: 20px;
+      color: white;
+    }
+
+    #gameOverScreen h2 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    #gameOverScreen p {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .touch-controls {
+      display: flex;
+      gap: 14px;
+      margin-top: 8px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .touch-btn {
+      font-family: inherit;
+      font-size: 18px;
+      padding: 10px 18px;
+      border: 3px solid #17324d;
+      background: #fff6a8;
+      color: #17324d;
+      cursor: pointer;
+      min-width: 110px;
+      user-select: none;
+    }
+
+    .touch-btn:active {
+      background: #ffe066;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <h1>Pixel Hopper</h1>
+
+    <div class="hud">
+      <div>Score: <span id="score">0</span></div>
+      <div>Lives: <span id="lives">7</span></div>
+      <div>Time: <span id="timer">30</span></div>
+    </div>
+
+    <div id="game">
+      <div class="cloud one"></div>
+      <div class="cloud two"></div>
+
+      <div id="bunny">
+        <div class="ear left"></div>
+        <div class="ear right"></div>
+        <div class="head">
+          <div class="eye left"></div>
+          <div class="eye right"></div>
+          <div class="nose"></div>
+        </div>
+        <div class="body"></div>
+        <div class="foot left"></div>
+        <div class="foot right"></div>
+      </div>
+
+      <div id="gameOverScreen">
+        <h2>Game Over!</h2>
+        <p>Final Score: <span id="finalScore">0</span></p>
+        <p>Nice job playing Pixel Hopper!</p>
+      </div>
+
+      <div class="ground-detail">
+        <div class="grass g1"></div>
+        <div class="grass g2"></div>
+        <div class="grass g3"></div>
+        <div class="grass g4"></div>
+      </div>
+    </div>
+
+    <div class="touch-controls">
+      <button class="touch-btn" id="leftBtn">◀ Left</button>
+      <button class="touch-btn" id="rightBtn">Right ▶</button>
+    </div>
+  </div>
+
+  <script>
+    const game = document.getElementById("game");
+    const bunny = document.getElementById("bunny");
+    const leftBtn = document.getElementById("leftBtn");
+    const rightBtn = document.getElementById("rightBtn");
+    const scoreEl = document.getElementById("score");
+    const livesEl = document.getElementById("lives");
+    const timerEl = document.getElementById("timer");
+    const gameOverScreen = document.getElementById("gameOverScreen");
+    const finalScoreEl = document.getElementById("finalScore");
+
+    let bunnyX = 179;
+    const bunnySpeed = 28;
+
+    let coins = [];
+    let bombs = [];
+
+    let lastCoinSpawn = 0;
+    let lastBombSpawn = 0;
+
+    const coinSpawnDelay = 900;
+    const bombSpawnDelay = 1500;
+
+    const coinFallSpeed = 3.2;
+    const bombFallSpeed = 5.4;
+
+    let score = 0;
+    let lives = 7;
+    let hitPause = false;
+    let timeLeft = 30;
+    let gameRunning = true;
+
+    function getMaxX() {
+      return game.clientWidth - bunny.offsetWidth;
+    }
+
+    function updateBunny() {
+      if (bunnyX < 0) bunnyX = 0;
+      const maxX = getMaxX();
+      if (bunnyX > maxX) bunnyX = maxX;
+      bunny.style.left = bunnyX + "px";
+    }
+
+    function moveLeft() {
+      if (!gameRunning) return;
+      bunnyX -= bunnySpeed;
+      updateBunny();
+    }
+
+    function moveRight() {
+      if (!gameRunning) return;
+      bunnyX += bunnySpeed;
+      updateBunny();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") moveLeft();
+      if (e.key === "ArrowRight") moveRight();
+    });
+
+    function holdButton(button, action) {
+      let interval;
+
+      const start = (e) => {
+        e.preventDefault();
+        action();
+        interval = setInterval(action, 120);
+      };
+
+      const stop = () => clearInterval(interval);
+
+      button.addEventListener("mousedown", start);
+      button.addEventListener("touchstart", start, { passive: false });
+      button.addEventListener("mouseup", stop);
+      button.addEventListener("mouseleave", stop);
+      button.addEventListener("touchend", stop);
+      button.addEventListener("touchcancel", stop);
+    }
+
+    holdButton(leftBtn, moveLeft);
+    holdButton(rightBtn, moveRight);
+
+    function createCoin() {
+      if (!gameRunning) return;
+      const coin = document.createElement("div");
+      coin.className = "coin";
+      const maxX = game.clientWidth - 26;
+      const x = Math.random() * maxX;
+      coin.style.left = x + "px";
+      coin.style.top = "-30px";
+      game.appendChild(coin);
+      coins.push({ el: coin, y: -30 });
+    }
+
+    function createBomb() {
+      if (!gameRunning) return;
+      const bomb = document.createElement("div");
+      bomb.className = "bomb";
+      const maxX = game.clientWidth - 28;
+      const x = Math.random() * maxX;
+      bomb.style.left = x + "px";
+      bomb.style.top = "-30px";
+      game.appendChild(bomb);
+      bombs.push({ el: bomb, y: -30 });
+    }
+
+    function isColliding(a, b) {
+      const aRect = a.getBoundingClientRect();
+      const bRect = b.getBoundingClientRect();
+
+      return !(
+        aRect.right < bRect.left ||
+        aRect.left > bRect.right ||
+        aRect.bottom < bRect.top ||
+        aRect.top > bRect.bottom
+      );
+    }
+
+    function updateScore() {
+      scoreEl.textContent = score;
+    }
+
+    function updateLives() {
+      livesEl.textContent = lives;
+    }
+
+    function updateTimer() {
+      timerEl.textContent = timeLeft;
+    }
+
+    function flashBunny() {
+      bunny.style.opacity = "0.4";
+      setTimeout(() => {
+        bunny.style.opacity = "1";
+      }, 140);
+    }
+
+    function showGameOver() {
+      finalScoreEl.textContent = score;
+      gameOverScreen.style.display = "flex";
+    }
+
+    function endGame() {
+      gameRunning = false;
+      showGameOver();
+    }
+
+    function gameLoop(timestamp) {
+      if (gameRunning) {
+        if (!lastCoinSpawn) lastCoinSpawn = timestamp;
+        if (!lastBombSpawn) lastBombSpawn = timestamp;
+
+        if (timestamp - lastCoinSpawn > coinSpawnDelay) {
+          createCoin();
+          lastCoinSpawn = timestamp;
+        }
+
+        if (timestamp - lastBombSpawn > bombSpawnDelay) {
+          createBomb();
+          lastBombSpawn = timestamp;
+        }
+      }
+
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const coin = coins[i];
+
+        if (gameRunning) {
+          coin.y += coinFallSpeed;
+          coin.el.style.top = coin.y + "px";
+        }
+
+        if (gameRunning && isColliding(coin.el, bunny)) {
+          score += 1;
+          updateScore();
+          coin.el.remove();
+          coins.splice(i, 1);
+          continue;
+        }
+
+        if (coin.y > game.clientHeight || !gameRunning) {
+          coin.el.remove();
+          coins.splice(i, 1);
+        }
+      }
+
+      for (let i = bombs.length - 1; i >= 0; i--) {
+        const bomb = bombs[i];
+
+        if (gameRunning) {
+          bomb.y += bombFallSpeed;
+          bomb.el.style.top = bomb.y + "px";
+        }
+
+        if (!hitPause && gameRunning && isColliding(bomb.el, bunny)) {
+          lives -= 1;
+          updateLives();
+          flashBunny();
+          hitPause = true;
+
+          setTimeout(() => {
+            hitPause = false;
+          }, 500);
+
+          bomb.el.remove();
+          bombs.splice(i, 1);
+
+          if (lives <= 0) {
+            endGame();
+          }
+          continue;
+        }
+
+        if (bomb.y > game.clientHeight || !gameRunning) {
+          bomb.el.remove();
+          bombs.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    const timerInterval = setInterval(() => {
+      if (!gameRunning) {
+        clearInterval(timerInterval);
+        return;
+      }
+
+      timeLeft -= 1;
+      updateTimer();
+
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        endGame();
+      }
+    }, 1000);
+
+    window.addEventListener("resize", updateBunny);
+
+    updateBunny();
+    updateScore();
+    updateLives();
+    updateTimer();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
