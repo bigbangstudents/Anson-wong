@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pixel Hopper - Day 1</title>
+  <title>The Blue Screen of Death</title>
   <style>
     * {
       box-sizing: border-box;
@@ -61,6 +61,15 @@
       border: 5px solid #17324d;
       overflow: hidden;
       box-shadow: 0 0 0 4px #ffffff inset;
+      transition: background 0.4s ease;
+    }
+
+    #game.level-2-bg {
+      background: linear-gradient(to bottom, #0b3d91 0 76%, #1f6feb 76% 100%);
+    }
+
+    #game.level-3-bg {
+      background: linear-gradient(to bottom, #3a0b91 0 76%, #6a1b9a 76% 100%);
     }
 
     .cloud {
@@ -103,7 +112,17 @@
       left: 179px;
       bottom: 18px;
       z-index: 3;
-      transition: opacity 0.1s;
+      transition: opacity 0.1s, transform 0.1s, box-shadow 0.1s;
+    }
+
+    .shield-on {
+      box-shadow: 0 0 0 6px rgba(120, 220, 255, 0.65);
+      border-radius: 18px;
+    }
+
+    .eye.laser-eye {
+      background: #ff2e63;
+      box-shadow: 0 0 6px #ff2e63;
     }
 
     .ear {
@@ -228,28 +247,169 @@
       z-index: 2;
     }
 
-    #gameOverScreen {
+    .laser {
+      position: absolute;
+      width: 6px;
+      height: 26px;
+      background: #ff2e63;
+      border: 2px solid #17324d;
+      z-index: 4;
+      box-shadow: 0 0 10px #ff7aa2;
+    }
+
+    #boss {
+      position: absolute;
+      width: 120px;
+      height: 90px;
+      top: 18px;
+      left: 150px;
+      z-index: 5;
+      display: none;
+    }
+
+    .boss-body {
+      position: absolute;
+      inset: 0;
+      background: #9fd3ff;
+      border: 4px solid #17324d;
+      box-shadow: 0 0 0 4px #dff1ff inset;
+    }
+
+    .boss-eye {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #ff2e63;
+      top: 22px;
+      box-shadow: 0 0 6px #ff2e63;
+      border: 2px solid #17324d;
+    }
+
+    .boss-eye.left { left: 28px; }
+    .boss-eye.right { right: 28px; }
+
+    .boss-mouth {
+      position: absolute;
+      width: 52px;
+      height: 14px;
+      left: 34px;
+      bottom: 18px;
+      background: #17324d;
+      border: 2px solid #17324d;
+    }
+
+    .boss-antenna {
+      position: absolute;
+      width: 8px;
+      height: 18px;
+      background: #17324d;
+      top: -16px;
+      left: 56px;
+    }
+
+    .boss-antenna::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #ffeb3b;
+      border: 2px solid #17324d;
+      border-radius: 50%;
+      left: -5px;
+      top: -12px;
+    }
+
+    #bossHpText,
+    #shieldText,
+    #levelText,
+    #endlessText,
+    #warningBanner {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #17324d;
+      border: 3px solid #17324d;
+      padding: 6px 10px;
+      z-index: 9;
+      display: none;
+      text-align: center;
+    }
+
+    #bossHpText {
+      top: 14px;
+      background: #ffb3c7;
+      font-size: 14px;
+    }
+
+    #shieldText {
+      top: 48px;
+      background: #9be7ff;
+      font-size: 14px;
+    }
+
+    #levelText {
+      top: 82px;
+      background: #fff176;
+      font-size: 14px;
+    }
+
+    #endlessText {
+      top: 116px;
+      background: #b8f5c5;
+      font-size: 14px;
+    }
+
+    #warningBanner {
+      top: 150px;
+      background: #ffeb3b;
+      font-size: 20px;
+      font-weight: bold;
+      border-width: 4px;
+      padding: 10px 18px;
+    }
+
+    .overlay-screen {
       position: absolute;
       inset: 0;
       background: rgba(20, 35, 60, 0.85);
-      display: none;
+      display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       text-align: center;
-      z-index: 10;
+      z-index: 20;
       padding: 20px;
       color: white;
     }
 
-    #gameOverScreen h2 {
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .overlay-screen h2 {
       font-size: 28px;
       margin-bottom: 10px;
     }
 
-    #gameOverScreen p {
+    .overlay-screen p {
       font-size: 18px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
+      max-width: 280px;
+    }
+
+    .start-btn {
+      font-family: inherit;
+      font-size: 18px;
+      padding: 12px 20px;
+      border: 3px solid #17324d;
+      background: #fff6a8;
+      color: #17324d;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .start-btn:active {
+      background: #ffe066;
     }
 
     .touch-controls {
@@ -258,6 +418,7 @@
       margin-top: 8px;
       width: 100%;
       justify-content: center;
+      flex-wrap: wrap;
     }
 
     .touch-btn {
@@ -279,24 +440,39 @@
 </head>
 <body>
   <div class="game-wrap">
-    <h1>Pixel Hopper</h1>
+    <h1>The Blue Screen of Death</h1>
 
     <div class="hud">
       <div>Score: <span id="score">0</span></div>
       <div>Lives: <span id="lives">7</span></div>
       <div>Time: <span id="timer">30</span></div>
+      <div>Level: <span id="level">1</span></div>
     </div>
 
     <div id="game">
       <div class="cloud one"></div>
       <div class="cloud two"></div>
 
+      <div id="bossHpText">BOSS HP: 30</div>
+      <div id="shieldText">SHIELD READY!</div>
+      <div id="levelText">LEVEL 2!</div>
+      <div id="endlessText">ENDLESS MODE!</div>
+      <div id="warningBanner">LEVEL 2 MODE!</div>
+
+      <div id="boss">
+        <div class="boss-body"></div>
+        <div class="boss-antenna"></div>
+        <div class="boss-eye left"></div>
+        <div class="boss-eye right"></div>
+        <div class="boss-mouth"></div>
+      </div>
+
       <div id="bunny">
         <div class="ear left"></div>
         <div class="ear right"></div>
         <div class="head">
-          <div class="eye left"></div>
-          <div class="eye right"></div>
+          <div class="eye left laser-eye"></div>
+          <div class="eye right laser-eye"></div>
           <div class="nose"></div>
         </div>
         <div class="body"></div>
@@ -304,10 +480,24 @@
         <div class="foot right"></div>
       </div>
 
-      <div id="gameOverScreen">
-        <h2>Game Over!</h2>
+      <div id="startScreen" class="overlay-screen">
+        <h2>The Blue Screen of Death</h2>
+        <p>Catch coins. Avoid bombs. Use laser eyes to blast danger!</p>
+        <button id="startBtn" class="start-btn">Start Game</button>
+      </div>
+
+      <div id="gameOverScreen" class="overlay-screen hidden">
+        <h2>SYSTEM CRASH</h2>
+        <p>ERROR: Too many bunny problems detected.</p>
         <p>Final Score: <span id="finalScore">0</span></p>
-        <p>Nice job playing Pixel Hopper!</p>
+        <p>Press refresh to try again.</p>
+      </div>
+
+      <div id="winScreen" class="overlay-screen hidden">
+        <h2>BOSS DEFEATED!</h2>
+        <p>You beat the Robot Computer Boss!</p>
+        <p>Final Score: <span id="winScore">0</span></p>
+        <p>The Blue Screen of Death has been saved.</p>
       </div>
 
       <div class="ground-detail">
@@ -321,40 +511,88 @@
     <div class="touch-controls">
       <button class="touch-btn" id="leftBtn">◀ Left</button>
       <button class="touch-btn" id="rightBtn">Right ▶</button>
+      <button class="touch-btn" id="laserBtn">⚡ Laser</button>
     </div>
   </div>
 
   <script>
     const game = document.getElementById("game");
     const bunny = document.getElementById("bunny");
+    const boss = document.getElementById("boss");
     const leftBtn = document.getElementById("leftBtn");
     const rightBtn = document.getElementById("rightBtn");
+    const laserBtn = document.getElementById("laserBtn");
     const scoreEl = document.getElementById("score");
     const livesEl = document.getElementById("lives");
     const timerEl = document.getElementById("timer");
+    const levelEl = document.getElementById("level");
+    const startScreen = document.getElementById("startScreen");
+    const startBtn = document.getElementById("startBtn");
     const gameOverScreen = document.getElementById("gameOverScreen");
+    const winScreen = document.getElementById("winScreen");
     const finalScoreEl = document.getElementById("finalScore");
+    const winScoreEl = document.getElementById("winScore");
+    const shieldText = document.getElementById("shieldText");
+    const levelText = document.getElementById("levelText");
+    const endlessText = document.getElementById("endlessText");
+    const warningBanner = document.getElementById("warningBanner");
+    const bossHpText = document.getElementById("bossHpText");
 
     let bunnyX = 179;
-    const bunnySpeed = 28;
+    const level1BunnySpeed = 28;
+    const level2BunnySpeed = 38;
+    const level3BunnySpeed = 44;
+    let bunnySpeed = level1BunnySpeed;
 
     let coins = [];
     let bombs = [];
+    let lasers = [];
 
     let lastCoinSpawn = 0;
     let lastBombSpawn = 0;
+    let lastBossBombSpawn = 0;
+
+    const level1CoinFallSpeed = 3.2;
+    const level1BombFallSpeed = 5.4;
+    const level2CoinFallSpeed = 4.4;
+    const level2BombFallSpeed = 7.0;
+    const level3CoinFallSpeed = 6.0;
+    const level3BombFallSpeed = 9.0;
+    const bossBombFallSpeed = 15;
+    const bossBombSpawnDelay = 700;
+
+    let coinFallSpeed = level1CoinFallSpeed;
+    let bombFallSpeed = level1BombFallSpeed;
+    const laserSpeed = 10;
 
     const coinSpawnDelay = 900;
     const bombSpawnDelay = 1500;
-
-    const coinFallSpeed = 3.2;
-    const bombFallSpeed = 5.4;
 
     let score = 0;
     let lives = 7;
     let hitPause = false;
     let timeLeft = 30;
-    let gameRunning = true;
+    let gameRunning = false;
+    let gameStarted = false;
+    let timerInterval = null;
+
+    let coinStreak = 0;
+    let shieldReady = false;
+    let shieldCooldown = false;
+    let level = 1;
+    let level2Shown = false;
+    let level3Shown = false;
+    let endlessMode = false;
+    let gameWon = false;
+
+    let lastLaserTime = 0;
+    const laserCooldown = 350;
+
+    let bossActive = false;
+    let bossHP = 30;
+    let bossX = 150;
+    let bossDirection = 1;
+    const bossSpeed = 2.2;
 
     function getMaxX() {
       return game.clientWidth - bunny.offsetWidth;
@@ -365,6 +603,10 @@
       const maxX = getMaxX();
       if (bunnyX > maxX) bunnyX = maxX;
       bunny.style.left = bunnyX + "px";
+    }
+
+    function updateBoss() {
+      boss.style.left = bossX + "px";
     }
 
     function moveLeft() {
@@ -379,9 +621,33 @@
       updateBunny();
     }
 
+    function fireLaser() {
+      if (!gameRunning) return;
+
+      const now = Date.now();
+      if (now - lastLaserTime < laserCooldown) return;
+      lastLaserTime = now;
+
+      const laser = document.createElement("div");
+      laser.className = "laser";
+
+      const laserX = bunny.offsetLeft + bunny.offsetWidth / 2 - 3;
+      const laserY = bunny.offsetTop + 8;
+
+      laser.style.left = laserX + "px";
+      laser.style.top = laserY + "px";
+
+      game.appendChild(laser);
+      lasers.push({ el: laser, y: laserY });
+    }
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") moveLeft();
       if (e.key === "ArrowRight") moveRight();
+      if (e.code === "Space") {
+        e.preventDefault();
+        fireLaser();
+      }
     });
 
     function holdButton(button, action) {
@@ -389,6 +655,7 @@
 
       const start = (e) => {
         e.preventDefault();
+        if (!gameRunning) return;
         action();
         interval = setInterval(action, 120);
       };
@@ -406,8 +673,14 @@
     holdButton(leftBtn, moveLeft);
     holdButton(rightBtn, moveRight);
 
+    laserBtn.addEventListener("click", fireLaser);
+    laserBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      fireLaser();
+    }, { passive: false });
+
     function createCoin() {
-      if (!gameRunning) return;
+      if (!gameRunning || bossActive) return;
       const coin = document.createElement("div");
       coin.className = "coin";
       const maxX = game.clientWidth - 26;
@@ -418,16 +691,27 @@
       coins.push({ el: coin, y: -30 });
     }
 
-    function createBomb() {
+    function createBomb(x = null, startY = -30, speed = bombFallSpeed) {
       if (!gameRunning) return;
       const bomb = document.createElement("div");
       bomb.className = "bomb";
       const maxX = game.clientWidth - 28;
-      const x = Math.random() * maxX;
-      bomb.style.left = x + "px";
-      bomb.style.top = "-30px";
+      const bombX = x === null ? Math.random() * maxX : Math.max(0, Math.min(maxX, x));
+      bomb.style.left = bombX + "px";
+      bomb.style.top = startY + "px";
       game.appendChild(bomb);
-      bombs.push({ el: bomb, y: -30 });
+      bombs.push({ el: bomb, y: startY, speed: speed });
+    }
+
+    function createBossBomb() {
+      if (!gameRunning || !bossActive) return;
+
+      const bossCenterX = bossX + boss.offsetWidth / 2 - 14;
+      const bossY = boss.offsetTop + boss.offsetHeight - 4;
+
+      createBomb(bossCenterX, bossY, bossBombFallSpeed);
+      createBomb(bossCenterX - 40, bossY, bossBombFallSpeed);
+      createBomb(bossCenterX + 40, bossY, bossBombFallSpeed);
     }
 
     function isColliding(a, b) {
@@ -451,7 +735,15 @@
     }
 
     function updateTimer() {
-      timerEl.textContent = timeLeft;
+      timerEl.textContent = endlessMode ? "∞" : timeLeft;
+    }
+
+    function updateLevel() {
+      levelEl.textContent = level;
+    }
+
+    function updateBossHP() {
+      bossHpText.textContent = "BOSS HP: " + bossHP;
     }
 
     function flashBunny() {
@@ -461,18 +753,217 @@
       }, 140);
     }
 
+    function activateShield() {
+      if (shieldCooldown) return;
+      shieldReady = true;
+      bunny.classList.add("shield-on");
+      shieldText.style.display = "block";
+    }
+
+    function useShield() {
+      shieldReady = false;
+      shieldCooldown = true;
+      bunny.classList.remove("shield-on");
+      shieldText.style.display = "none";
+      coinStreak = 0;
+
+      setTimeout(() => {
+        shieldCooldown = false;
+      }, 5000);
+    }
+
+    function showBanner(text) {
+      warningBanner.textContent = text;
+      warningBanner.style.display = "block";
+      setTimeout(() => {
+        warningBanner.style.display = "none";
+      }, 2000);
+    }
+
+    function turnOnEndlessMode() {
+      endlessMode = true;
+      updateTimer();
+      endlessText.style.display = "block";
+
+      setTimeout(() => {
+        endlessText.style.display = "none";
+      }, 1800);
+
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function clearFallingItems() {
+      for (const coin of coins) coin.el.remove();
+      for (const bomb of bombs) bomb.el.remove();
+      coins = [];
+      bombs = [];
+    }
+
+    function startBossFight() {
+      bossActive = true;
+      bossHP = 30;
+      bossX = Math.max(0, Math.min(game.clientWidth - boss.offsetWidth, bossX));
+      boss.style.display = "block";
+      bossHpText.style.display = "block";
+      updateBoss();
+      updateBossHP();
+      clearFallingItems();
+      lastBossBombSpawn = 0;
+      showBanner("ROBOT COMPUTER BOSS!");
+    }
+
+    function winGame() {
+      gameRunning = false;
+      gameWon = true;
+      bossActive = false;
+      boss.style.display = "none";
+      bossHpText.style.display = "none";
+      warningBanner.style.display = "none";
+      levelText.style.display = "none";
+      endlessText.style.display = "none";
+      shieldText.style.display = shieldReady ? "block" : "none";
+
+      if (timerInterval) {
+        clearInterval(timerInterval);
+      }
+
+      for (const laser of lasers) {
+        laser.el.remove();
+      }
+      lasers = [];
+
+      clearFallingItems();
+      winScoreEl.textContent = score;
+      winScreen.classList.remove("hidden");
+    }
+
+    function checkLevelUp() {
+      if (score >= 20 && level === 2) {
+        level = 3;
+        coinFallSpeed = level3CoinFallSpeed;
+        bombFallSpeed = level3BombFallSpeed;
+        bunnySpeed = level3BunnySpeed;
+        game.classList.remove("level-2-bg");
+        game.classList.add("level-3-bg");
+        updateLevel();
+
+        if (!level3Shown) {
+          level3Shown = true;
+          levelText.textContent = "LEVEL 3!";
+          levelText.style.display = "block";
+          showBanner("LEVEL 3 CHAOS!");
+          setTimeout(() => {
+            if (gameRunning) levelText.style.display = "none";
+          }, 1800);
+        }
+
+        startBossFight();
+        return;
+      }
+
+      if (score >= 10 && level === 1) {
+        level = 2;
+        coinFallSpeed = level2CoinFallSpeed;
+        bombFallSpeed = level2BombFallSpeed;
+        bunnySpeed = level2BunnySpeed;
+        updateLevel();
+        turnOnEndlessMode();
+        game.classList.add("level-2-bg");
+
+        if (!level2Shown) {
+          level2Shown = true;
+          levelText.textContent = "LEVEL 2!";
+          levelText.style.display = "block";
+          showBanner("LEVEL 2 MODE!");
+          setTimeout(() => {
+            if (gameRunning) levelText.style.display = "none";
+          }, 1800);
+        }
+      }
+    }
+
     function showGameOver() {
       finalScoreEl.textContent = score;
-      gameOverScreen.style.display = "flex";
+      gameOverScreen.classList.remove("hidden");
     }
 
     function endGame() {
       gameRunning = false;
+      bossActive = false;
+      shieldReady = false;
+      bunny.classList.remove("shield-on");
+      shieldText.style.display = "none";
+      levelText.style.display = "none";
+      endlessText.style.display = "none";
+      warningBanner.style.display = "none";
+      bossHpText.style.display = "none";
+      boss.style.display = "none";
+
+      if (timerInterval) {
+        clearInterval(timerInterval);
+      }
+
+      for (const laser of lasers) {
+        laser.el.remove();
+      }
+      lasers = [];
+
+      clearFallingItems();
       showGameOver();
     }
 
+    function startGame() {
+      if (gameStarted) return;
+      gameStarted = true;
+      gameRunning = true;
+      startScreen.classList.add("hidden");
+
+      timerInterval = setInterval(() => {
+        if (!gameRunning || endlessMode) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          return;
+        }
+
+        timeLeft -= 1;
+        updateTimer();
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          endGame();
+        }
+      }, 1000);
+    }
+
     function gameLoop(timestamp) {
-      if (gameRunning) {
+      if (gameRunning && bossActive) {
+        bossX += bossSpeed * bossDirection;
+        const bossMaxX = game.clientWidth - boss.offsetWidth;
+
+        if (bossX <= 0) {
+          bossX = 0;
+          bossDirection = 1;
+        }
+
+        if (bossX >= bossMaxX) {
+          bossX = bossMaxX;
+          bossDirection = -1;
+        }
+
+        updateBoss();
+
+        if (!lastBossBombSpawn) lastBossBombSpawn = timestamp;
+        if (timestamp - lastBossBombSpawn > bossBombSpawnDelay) {
+          createBossBomb();
+          lastBossBombSpawn = timestamp;
+        }
+      }
+
+      if (gameRunning && !bossActive) {
         if (!lastCoinSpawn) lastCoinSpawn = timestamp;
         if (!lastBombSpawn) lastBombSpawn = timestamp;
 
@@ -487,6 +978,51 @@
         }
       }
 
+      for (let i = lasers.length - 1; i >= 0; i--) {
+        const laser = lasers[i];
+
+        if (gameRunning) {
+          laser.y -= laserSpeed;
+          laser.el.style.top = laser.y + "px";
+        }
+
+        let laserRemoved = false;
+
+        if (bossActive && isColliding(laser.el, boss)) {
+          bossHP -= 1;
+          updateBossHP();
+          laser.el.remove();
+          lasers.splice(i, 1);
+          laserRemoved = true;
+
+          if (bossHP <= 0) {
+            winGame();
+          }
+        }
+
+        if (laserRemoved) continue;
+
+        for (let j = bombs.length - 1; j >= 0; j--) {
+          const bomb = bombs[j];
+
+          if (isColliding(laser.el, bomb.el)) {
+            laser.el.remove();
+            lasers.splice(i, 1);
+            bomb.el.remove();
+            bombs.splice(j, 1);
+            laserRemoved = true;
+            break;
+          }
+        }
+
+        if (laserRemoved) continue;
+
+        if (laser.y < -30 || !gameRunning) {
+          laser.el.remove();
+          lasers.splice(i, 1);
+        }
+      }
+
       for (let i = coins.length - 1; i >= 0; i--) {
         const coin = coins[i];
 
@@ -497,7 +1033,14 @@
 
         if (gameRunning && isColliding(coin.el, bunny)) {
           score += 1;
+          coinStreak += 1;
           updateScore();
+          checkLevelUp();
+
+          if (coinStreak >= 5 && !shieldReady && !shieldCooldown) {
+            activateShield();
+          }
+
           coin.el.remove();
           coins.splice(i, 1);
           continue;
@@ -513,12 +1056,22 @@
         const bomb = bombs[i];
 
         if (gameRunning) {
-          bomb.y += bombFallSpeed;
+          bomb.y += bomb.speed || bombFallSpeed;
           bomb.el.style.top = bomb.y + "px";
         }
 
         if (!hitPause && gameRunning && isColliding(bomb.el, bunny)) {
-          lives -= 1;
+          bomb.el.remove();
+          bombs.splice(i, 1);
+
+          if (shieldReady) {
+            useShield();
+            continue;
+          }
+
+          lives -= 2;
+          if (lives < 0) lives = 0;
+          coinStreak = 0;
           updateLives();
           flashBunny();
           hitPause = true;
@@ -526,9 +1079,6 @@
           setTimeout(() => {
             hitPause = false;
           }, 500);
-
-          bomb.el.remove();
-          bombs.splice(i, 1);
 
           if (lives <= 0) {
             endGame();
@@ -545,27 +1095,19 @@
       requestAnimationFrame(gameLoop);
     }
 
-    const timerInterval = setInterval(() => {
-      if (!gameRunning) {
-        clearInterval(timerInterval);
-        return;
-      }
-
-      timeLeft -= 1;
-      updateTimer();
-
-      if (timeLeft <= 0) {
-        clearInterval(timerInterval);
-        endGame();
-      }
-    }, 1000);
-
-    window.addEventListener("resize", updateBunny);
+    startBtn.addEventListener("click", startGame);
+    window.addEventListener("resize", () => {
+      updateBunny();
+      if (bossActive) updateBoss();
+    });
 
     updateBunny();
+    updateBoss();
     updateScore();
     updateLives();
     updateTimer();
+    updateLevel();
+    updateBossHP();
     requestAnimationFrame(gameLoop);
   </script>
 </body>
